@@ -1,2 +1,6 @@
 R interface: Copyright 2026 Tyler Morgan-Wall (BSD-3-Clause).
 Ptex 2.5.4: Copyright Disney Enterprises, Inc. (BSD-3-Clause; see licenses/Ptex-LICENSE).
+The bundled files in src/vendor/ptex are based on upstream tag v2.5.4
+(commit 42787491dbea182e339074d305b782b14f1ca2be):
+https://github.com/wdas/ptex/tree/v2.5.4/src/ptex
+Authors@R credits contributors identified in the history of those files.

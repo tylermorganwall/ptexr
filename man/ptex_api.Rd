@@ -11,7 +11,8 @@ An external pointer tagged \code{ptex.api.v1}. It cannot be serialized.
 }
 \description{
 Returns the versioned C function table for downstream packages. See
-\code{system.file("runtime-api.txt", package = "ptexr")} for integration details.
+the \href{https://github.com/tylermorganwall/ptexr#runtime-integration-abi-1}{runtime integration guide}
+for details.
 The table is obtained on R's main thread; its native operations can then
 run on worker threads without invoking R. Keep the handle alive until all
 native resources and workers using it have finished. Explicitly unloading

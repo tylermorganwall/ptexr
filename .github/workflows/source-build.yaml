@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -71,10 +72,23 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Download the saved package for verification
-        uses: actions/download-artifact@v4
-        with:
-          name: r-source-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/source-download
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.artifact.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.artifact.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          [[ $ARTIFACT_ID =~ ^[1-9][0-9]*$ && $ARTIFACT_DIGEST =~ ^[0-9a-f]{64}$ ]]
+          archive="$RUNNER_TEMP/source-artifact.zip"
+          # Fetch the artifact by its upload ID, without relying on a name lookup.
+          # Retry briefly in case the artifact is not yet visible to the API.
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+            --retry-delay 2 --retry-max-time 30 --max-time 20 \
+            --header "Authorization: Bearer $GH_TOKEN" --output "$archive" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip"
+          printf '%s  %s\n' "$ARTIFACT_DIGEST" "$archive" | sha256sum --check --strict
+          unzip -q "$archive" -d "$RUNNER_TEMP/source-download"
       - name: Verify the downloaded tarball and metadata
         shell: bash
         run: |

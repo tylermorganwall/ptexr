@@ -6,8 +6,23 @@ Authors@R: c(
     person("Tyler", "Morgan-Wall", email = "tylermw@gmail.com",
         role = c("aut", "cre", "cph"),
         comment = c(ORCID = "0000-0002-3131-3814")),
-    person("Disney Enterprises, Inc.", role = c("aut", "cph"),
-        comment = "Ptex library"))
+    person("Disney Enterprises, Inc.", role = "cph",
+        comment = "Ptex library"),
+    person("David", "Aguilar", role = "ctb"),
+    person("Brent", "Burley", role = "ctb"),
+    person("Christian", "Eisenacher", role = "ctb"),
+    person("Bill", "Hoffman", role = "ctb"),
+    person("Noah", "Kagan", role = "ctb"),
+    person("Stephen", "Kiazyk", role = "ctb"),
+    person("Karl", "Li", role = "ctb"),
+    person("pbrt4bounty", role = "ctb"),
+    person("Matt", "Pharr", role = "ctb"),
+    person("Matt", "Rice", role = "ctb"),
+    person("Joe", "Schutte", role = "ctb"),
+    person("Daniel", "Teece", role = "ctb"),
+    person("Dimitar", "Toshev", role = "ctb"),
+    person("Brandon", "Wang", role = "ctb"),
+    person("Mike Chen", "Wang", role = "ctb"))
 Description: Reads, writes, and filters per-face textures using 'Ptex'
     <https://github.com/wdas/ptex>. Stores textures on individual mesh faces
     without a global texture atlas. Provides filtering across face
