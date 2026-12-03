@@ -11,7 +11,8 @@ ptex_version = function() {
 #' Acquire the Ptex Native Runtime Interface
 #'
 #' Returns the versioned C function table for downstream packages. See
-#' `system.file("runtime-api.txt", package = "ptexr")` for integration details.
+#' the [runtime integration guide](https://github.com/tylermorganwall/ptexr#runtime-integration-abi-1)
+#' for details.
 #' The table is obtained on R's main thread; its native operations can then
 #' run on worker threads without invoking R. Keep the handle alive until all
 #' native resources and workers using it have finished. Explicitly unloading

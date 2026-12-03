@@ -1,0 +1,49 @@
+name: WebAssembly build
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    container: ghcr.io/r-universe-org/build-wasm:latest
+    env:
+      LIBDEFLATE_VERSION: "1.25-0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage native and WebAssembly libdeflate
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/ptexr-wasm"
+          mkdir -p "$stage/target"
+          source="libdeflate_${LIBDEFLATE_VERSION}.tar.gz"
+          cran="https://cran.r-project.org/src/contrib"
+          if ! curl --fail --silent --show-error --location --retry 3 "$cran/$source" -o "$stage/$source"; then
+            curl --fail --silent --show-error --location --retry 3 "$cran/Archive/libdeflate/$source" -o "$stage/$source"
+          fi
+          R CMD INSTALL "$stage/$source"
+          series=$(Rscript --vanilla -e 'invisible(loadNamespace("rwasm")); v <- numeric_version(getOption("rwasm.webr_version")); cat(v[[1, 1]], v[[1, 2]], sep = ".")')
+          target="libdeflate_${LIBDEFLATE_VERSION}.tgz"
+          url="https://tylermorganwall.r-universe.dev/bin/emscripten/contrib/$series/$target"
+          curl --fail --silent --show-error --location --retry 3 "$url" -o "$stage/$target"
+          lib=$(tar -tzf "$stage/$target" | grep -E '^libdeflate/lib/[^/]+/libdeflate[.]a$')
+          test "$(printf '%s\n' "$lib" | wc -l)" -eq 1
+          tar -xzf "$stage/$target" -C "$stage/target" libdeflate/DESCRIPTION "$lib"
+          echo "PTEXR_WASM_RLIB=$stage/target" >> "$GITHUB_ENV"
+      - name: Build ptexr for WebAssembly
+        shell: bash
+        run: |
+          set -euo pipefail
+          R CMD build .
+          Rscript --vanilla -e 'f <- list.files(pattern = "^ptexr_.*[.]tar[.]gz$"); stopifnot(length(f) == 1L); rwasm::build(paste0("./", f)); stopifnot(file.exists(sub("[.]tar[.]gz$", ".tgz", f)))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ptexr-wasm
+          path: ptexr_*.tgz
+          if-no-files-found: error

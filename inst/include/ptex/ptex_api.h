@@ -1,6 +1,6 @@
 /* Copyright 2026 Tyler Morgan-Wall. BSD-3-Clause; see package LICENSE.
  * Pure C runtime protocol. No Ptex, STL, or R objects cross this interface.
- * Face, edge and channel indices are ZERO BASED. See runtime-api documentation.
+ * Face, edge and channel indices are ZERO BASED. See the package README's runtime integration guide.
  */
 #ifndef R_PTEX_API_H
 #define R_PTEX_API_H

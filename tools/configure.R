@@ -18,39 +18,15 @@ wasm_libdeflate_archive = function() {
   ) {
     root = host
   } else {
-    series = paste(
-      R.version$major,
-      sub("[.].*", "", R.version$minor),
-      sep = "."
+    stop(
+      "Set PTEXR_WASM_RLIB to a target R library containing the wasm32 build of ",
+      "libdeflate ", version, ". See the WebAssembly build instructions.",
+      call. = FALSE
     )
-    url = sprintf(
-      "https://tylermorganwall.r-universe.dev/bin/emscripten/contrib/%s/libdeflate_%s.tgz",
-      series,
-      version
-    )
-    tarball = tempfile(fileext = ".tgz")
-    on.exit(unlink(tarball))
-    utils::download.file(url, tarball, mode = "wb")
-    members = utils::untar(tarball, list = TRUE)
-    archive = grep(
-      "^libdeflate/lib/[^/]+/libdeflate[.]a$",
-      members,
-      value = TRUE
-    )
-    if (length(archive) != 1L) {
-      stop("Expected one libdeflate.a in ", url)
-    }
-    destination = "src/wasm-libdeflate"
-    dir.create(destination, showWarnings = FALSE)
-    status = utils::untar(
-      tarball,
-      files = c("libdeflate/DESCRIPTION", archive),
-      exdir = destination
-    )
-    if (isTRUE(status != 0L)) {
-      stop("Could not extract ", url)
-    }
-    root = file.path(destination, "libdeflate")
+  }
+
+  if (!file.exists(file.path(root, "DESCRIPTION"))) {
+    stop("No libdeflate package found at ", root, call. = FALSE)
   }
 
   desc = read.dcf(
@@ -58,8 +34,8 @@ wasm_libdeflate_archive = function() {
     fields = c("Package", "Version", "Built")
   )
   if (
-    desc[[1]] != "libdeflate" ||
-      desc[[2]] != version ||
+    !identical(desc[[1]], "libdeflate") ||
+      !identical(desc[[2]], version) ||
       !isTRUE(grepl("; wasm32-unknown-emscripten;", desc[[3]], fixed = TRUE))
   ) {
     stop("Expected the wasm32 build of libdeflate ", version, " at ", root)
