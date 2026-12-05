@@ -57,22 +57,19 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  publish:
-    name: Publish coverage on configured GitHub Pages
+  pages:
+    name: Check GitHub Pages configuration
     needs: coverage
     if: >-
       github.repository == 'tylermorganwall/ptexr' &&
       github.ref == 'refs/heads/main' &&
       github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}coverage/
+      pages: read
+    outputs:
+      ready: ${{ steps.pages.outputs.ready }}
     steps:
       - name: Check the existing Pages configuration
         id: pages
@@ -103,15 +100,27 @@ jobs:
               ;;
           esac
 
+  publish:
+    name: Publish coverage on configured GitHub Pages
+    needs: [coverage, pages]
+    if: needs.pages.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}coverage/
+    steps:
       - uses: actions/download-artifact@v4
-        if: steps.pages.outputs.ready == 'true'
         with:
           artifact-ids: ${{ needs.coverage.outputs.artifact-id }}
           merge-multiple: true
           path: ${{ runner.temp }}/coverage-site/coverage
 
       - name: Verify the downloaded report and add a home page
-        if: steps.pages.outputs.ready == 'true'
         run: |
           test -s "$RUNNER_TEMP/coverage-site/coverage/index.html"
           test -s "$RUNNER_TEMP/coverage-site/coverage/coverage.svg"
@@ -124,10 +133,8 @@ jobs:
           HTML
 
       - uses: actions/upload-pages-artifact@v4
-        if: steps.pages.outputs.ready == 'true'
         with:
           path: ${{ runner.temp }}/coverage-site
 
       - uses: actions/deploy-pages@v4
-        if: steps.pages.outputs.ready == 'true'
         id: deployment
