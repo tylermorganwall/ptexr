@@ -281,6 +281,16 @@ local static archive without downloading anything. The [WebAssembly
 workflow](https://github.com/tylermorganwall/ptexr/actions/workflows/wasm-check.yaml)
 shows how to stage the target dependency before building.
 
+## Test coverage
+
+Open the latest successful [Coverage run](https://github.com/tylermorganwall/ptexr/actions/workflows/coverage.yaml)
+and download the **coverage-report** artifact. Extract the ZIP and open
+`index.html`; the archive includes the coverage badge (`coverage.svg`) and the
+assets used by the report.
+
+The report covers instrumented R and native code built with the package. The
+separately linked libdeflate dependency is outside this coverage figure.
+
 ## Latest source build
 
 [Download the latest successful main source build](https://github.com/tylermorganwall/ptexr/releases/tag/source-main).

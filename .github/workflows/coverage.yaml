@@ -1,0 +1,133 @@
+name: Coverage
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    name: Measure coverage and build report
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      artifact-id: ${{ steps.preview.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+          extra-repositories: https://tylermorganwall.r-universe.dev
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: github::r-lib/covr@97f4b1e0fdd9c4a68f7bf93ea9343bc3e42490ce, any::htmltools
+          needs: coverage
+
+      - name: Generate and verify the SVG badge and HTML report
+        run: |
+          Rscript --vanilla .github/coverage.R "$RUNNER_TEMP/coverage-install" "$RUNNER_TEMP/coverage-report"
+          python3 .github/verify-coverage-report.py "$RUNNER_TEMP/coverage-report"
+
+      - name: Show failed test output
+        if: failure()
+        run: |
+          dir="$RUNNER_TEMP/coverage-install"
+          if [ -d "$dir" ]; then
+            find "$dir" -type f -name '*.Rout*' -print -exec tail -n 150 {} \;
+          fi
+
+      - uses: actions/upload-artifact@v7
+        id: preview
+        with:
+          name: coverage-report
+          path: ${{ runner.temp }}/coverage-report/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish coverage on configured GitHub Pages
+    needs: coverage
+    if: >-
+      github.repository == 'tylermorganwall/ptexr' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}coverage/
+    steps:
+      - name: Check the existing Pages configuration
+        id: pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          json="$RUNNER_TEMP/coverage-pages.json"
+          status=$(curl --silent --show-error --retry 2 --max-time 20 \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header 'Accept: application/vnd.github+json' \
+            --output "$json" --write-out '%{http_code}' \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          case "$status" in
+            200)
+              if jq -e '.build_type == "workflow"' "$json" >/dev/null; then
+                echo 'ready=true' >> "$GITHUB_OUTPUT"
+              else
+                echo '::notice::Pages uses a different publishing source. The coverage-report artifact is available.'
+              fi
+              ;;
+            404)
+              echo '::notice::Pages is not available to this workflow. The coverage-report artifact is available.'
+              ;;
+            *)
+              cat "$json"
+              printf 'Unable to check Pages configuration (HTTP %s).\n' "$status" >&2
+              exit 1
+              ;;
+          esac
+
+      - uses: actions/download-artifact@v4
+        if: steps.pages.outputs.ready == 'true'
+        with:
+          artifact-ids: ${{ needs.coverage.outputs.artifact-id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/coverage-site/coverage
+
+      - name: Verify the downloaded report and add a home page
+        if: steps.pages.outputs.ready == 'true'
+        run: |
+          test -s "$RUNNER_TEMP/coverage-site/coverage/index.html"
+          test -s "$RUNNER_TEMP/coverage-site/coverage/coverage.svg"
+          cat > "$RUNNER_TEMP/coverage-site/index.html" <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head><meta charset="utf-8"><title>ptexr coverage</title></head>
+          <body><p><a href="coverage/">ptexr coverage report</a></p></body>
+          </html>
+          HTML
+
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.pages.outputs.ready == 'true'
+        with:
+          path: ${{ runner.temp }}/coverage-site
+
+      - uses: actions/deploy-pages@v4
+        if: steps.pages.outputs.ready == 'true'
+        id: deployment
